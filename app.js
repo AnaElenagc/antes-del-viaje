@@ -76,9 +76,11 @@ const GCATS = [
   { id: 'movilidad', label: 'Movilidad', words: ['taxi','uber','cabify','didi','indriver','bus','micro','colectivo','metro','subte','tren','combi','movilidad','transporte','gasolina','nafta','combustible','estacionamiento','parqueo','peaje','bicicleta','bici','remis','tranvia','teleferico','scooter','moto','tarjeta sube','recarga'] },
   { id: 'pasajes', label: 'Pasajes', words: ['vuelo','avion','pasaje','boleto','aerolinea','equipaje','maleta extra','aeropuerto','ferry','bus interprovincial','check in'] },
   { id: 'souvenirs', label: 'Compras y regalos', words: ['maleta','mochila','medicina','farmacia','pastilla','zapatilla','zapato','casaca','abrigo','bloqueador','adaptador','cargador','souvenir','suvenir','recuerdo','regalo','llavero','iman','polo','camiseta','remera','artesania','peluche','postal','taza','tienda','compra','ropa','perfume','joya','pulsera','collar','gorra','sombrero','libro'] },
-  { id: 'diversion', label: 'Diversión y paseos', words: ['entrada','museo','tour','paseo','excursion','cine','concierto','parque','discoteca','boliche','fiesta','show','teatro','zoologico','zoo','juego','playa','spa','bar','karaoke','partido','estadio','city tour','guia'] },
+  { id: 'diversion', label: 'Diversión y paseos', words: ['entrada','museo','tour','paseo','excursion','cine','concierto','parque','discoteca','boliche','fiesta','show','teatro','zoologico','zoo','juego','playa','bar','karaoke','partido','estadio','city tour','guia'] },
+  { id: 'belleza', label: 'Cuidado personal y belleza', words: ['manicur','pedicur','pestana','ceja','peluqueria','corte de pelo','corte de cabello','cabello','tinte','depilacion','maquillaje','spa','masaje','facial','belleza','cuidado personal','keratina','salon','barberia','unas acrilicas','esmalte'] },
   { id: 'alojamiento', label: 'Alojamiento', words: ['hotel','hostal','hostel','airbnb','airbmb','air bnb','airb','hospedaje','alojamiento','posada','noche de hotel','departamento','booking'] },
   { id: 'tramites', label: 'Trámites y documentos', words: ['pasaporte','visa','tramite','documento','seguro de viaje','seguro','certificado','notaria','migraciones','tasa','vacuna','apostilla','dni','licencia'] },
+  { id: 'efectivo', label: 'Efectivo para el viaje', taskOnly: true, words: ['bolsa de viaje','efectivo','cambiar dolares','cambio de dolares','casa de cambio','comprar dolares','plata para el viaje','dinero para el viaje'] },
   { id: 'otros', label: 'Otros', words: [] },
 ];
 const gcatLabel = id => (GCATS.find(c => c.id === id) || GCATS[GCATS.length - 1]).label;
@@ -436,7 +438,7 @@ function renderDurante() {
   // bolsa
   const pocket = p.pocket || {};
   const spentBy = {}; for (const e of expenses) spentBy[e.category] = (spentBy[e.category] || 0) + e.amountPEN;
-  const budgetTotal = GCATS.reduce((a, c) => a + num(pocket[c.id]), 0);
+  const budgetTotal = GCATS.filter(c => !c.taskOnly).reduce((a, c) => a + num(pocket[c.id]), 0);
   const left = budgetTotal - total;
   const top = $('bolsaTop');
   if (!budgetTotal) {
@@ -450,10 +452,10 @@ function renderDurante() {
   const rowsHost = $('bolsaRows');
   const focused = document.activeElement && document.activeElement.dataset.partida;
   if (focused) { // don't rebuild while typing; just refresh numbers
-    for (const c of GCATS) updatePartidaRow(c, pocket, spentBy);
+    for (const c of GCATS.filter(c => !c.taskOnly)) updatePartidaRow(c, pocket, spentBy);
     return;
   }
-  rowsHost.replaceChildren(...GCATS.map(c => {
+  rowsHost.replaceChildren(...GCATS.filter(c => !c.taskOnly).map(c => {
     const row = mk('div', { className: 'prow g-' + c.id }); row.dataset.row = c.id;
     const inp = mk('input', { className: 'num', inputMode: 'decimal', placeholder: 'S/ 0', value: num(pocket[c.id]) || '' });
     inp.dataset.partida = c.id; inp.setAttribute('aria-label', 'Presupuesto para ' + c.label);
@@ -462,7 +464,7 @@ function renderDurante() {
     row.append(mk('span', { className: 'pn', textContent: c.label }), inp, bar, mk('div', { className: 'ps num' }));
     return row;
   }));
-  for (const c of GCATS) updatePartidaRow(c, pocket, spentBy);
+  for (const c of GCATS.filter(c => !c.taskOnly)) updatePartidaRow(c, pocket, spentBy);
 }
 function updatePartidaRow(c, pocket, spentBy) {
   const row = document.querySelector('.prow[data-row="' + c.id + '"]'); if (!row) return;
@@ -501,10 +503,10 @@ function openExpense(ex) {
     let cat = ex.category || '', manual = !!ex.category;
     const detect = mk('div', { className: 'detect' });
     const cats = mk('div', { className: 'cats' });
-    const drawCats = () => cats.replaceChildren(...GCATS.map(c => { const b = mk('button', { type: 'button', className: 'chip g-' + c.id, textContent: c.label }); b.setAttribute('aria-pressed', String(c.id === cat)); b.onclick = () => { cat = c.id; manual = true; detect.textContent = ''; drawCats(); }; return b; }));
+    const drawCats = () => cats.replaceChildren(...GCATS.filter(c => !c.taskOnly).map(c => { const b = mk('button', { type: 'button', className: 'chip g-' + c.id, textContent: c.label }); b.setAttribute('aria-pressed', String(c.id === cat)); b.onclick = () => { cat = c.id; manual = true; detect.textContent = ''; drawCats(); }; return b; }));
     const runDetect = () => {
       if (manual) return;
-      const d = detectCategory(desc.value);
+      let d = detectCategory(desc.value); if (d && GCATS.find(c => c.id === d).taskOnly) d = null;
       cat = d || (desc.value.trim() ? 'otros' : '');
       detect.textContent = d ? 'Lo puse en ' + gcatLabel(d) + ' automáticamente. Toca otra partida si no es.' : desc.value.trim() ? 'No reconocí la palabra: lo puse en Otros. Elige la partida si quieres.' : '';
       drawCats();
