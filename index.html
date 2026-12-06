@@ -275,6 +275,10 @@ button { cursor: pointer }
 .sheet .hint { margin: -4px 0 0; color: var(--muted); font-size: 13.5px }
 .showpw { display: flex; gap: 8px; align-items: center; font-size: 13.5px; color: var(--muted) }
 
+.cbar.pending { border-top: 1px dashed var(--line); padding-top: 10px; margin-top: 4px }
+.cbar.pending .cbar-top span:first-child::before { background: repeating-linear-gradient(45deg, var(--muted) 0 2px, transparent 2px 4px) }
+.cbar.pending .chart-empty { padding: 0; font-size: 12.5px }
+
 /* Alerts */
 .alerts { display: grid; gap: 8px }
 .alert { display: flex; gap: 10px; align-items: center; padding: 10px 12px; border-radius: 12px; font-size: 14px; border: 0; text-align: left; width: 100% }

@@ -75,12 +75,12 @@ const GCATS = [
   { id: 'alimentacion', label: 'Alimentación', words: ['comida','comer','almuerzo','desayuno','cena','lonche','merienda','postre','helado','cafe','milanesa','chocolate','pizza','hamburguesa','empanada','restaurante','restaurant','menu','bebida','agua','gaseosa','jugo','cerveza','vino','trago','snack','galleta','pan','fruta','supermercado','super','mercado','asado','parrilla','sandwich','sanguche','taco','arepa','choripan','alfajor','dulce','torta','pastel','medialuna','pollo','carne','pescado','ceviche','sushi','pasta','ensalada','sopa','te','mate','yogur','queso','facturas','chipa','tamal','pupusa','brigadeiro','acai','cafeteria','bar de comida'] },
   { id: 'movilidad', label: 'Movilidad', words: ['taxi','uber','cabify','didi','indriver','bus','micro','colectivo','metro','subte','tren','combi','movilidad','transporte','gasolina','nafta','combustible','estacionamiento','parqueo','peaje','bicicleta','bici','remis','tranvia','teleferico','scooter','moto','tarjeta sube','recarga'] },
   { id: 'pasajes', label: 'Pasajes', words: ['vuelo','avion','pasaje','boleto','aerolinea','equipaje','maleta extra','aeropuerto','ferry','bus interprovincial','check in'] },
-  { id: 'souvenirs', label: 'Compras y regalos', words: ['maleta','mochila','medicina','farmacia','pastilla','zapatilla','zapato','casaca','abrigo','bloqueador','adaptador','cargador','souvenir','suvenir','recuerdo','regalo','llavero','iman','polo','camiseta','remera','artesania','peluche','postal','taza','tienda','compra','ropa','perfume','joya','pulsera','collar','gorra','sombrero','libro'] },
+  { id: 'souvenirs', label: 'Compras y regalos', words: ['toalla','sandalia','neceser','ojota','chancleta','hawaiana','pijama','traje de bano','bikini','lentes de sol','gorro','almohada','candado','maleta','mochila','medicina','farmacia','pastilla','zapatilla','zapato','casaca','abrigo','bloqueador','adaptador','cargador','souvenir','suvenir','recuerdo','regalo','llavero','iman','polo','camiseta','remera','artesania','peluche','postal','taza','tienda','compra','ropa','perfume','joya','pulsera','collar','gorra','sombrero','libro'] },
   { id: 'diversion', label: 'Diversión y paseos', words: ['entrada','museo','tour','paseo','excursion','cine','concierto','parque','discoteca','boliche','fiesta','show','teatro','zoologico','zoo','juego','playa','bar','karaoke','partido','estadio','city tour','guia'] },
   { id: 'belleza', label: 'Cuidado personal y belleza', words: ['manicur','pedicur','pestana','ceja','peluqueria','corte de pelo','corte de cabello','cabello','tinte','depilacion','maquillaje','spa','masaje','facial','belleza','cuidado personal','keratina','salon','barberia','unas acrilicas','esmalte'] },
   { id: 'alojamiento', label: 'Alojamiento', words: ['hotel','hostal','hostel','airbnb','airbmb','air bnb','airb','hospedaje','alojamiento','posada','noche de hotel','departamento','booking'] },
   { id: 'tramites', label: 'Trámites y documentos', words: ['pasaporte','visa','tramite','documento','seguro de viaje','seguro','certificado','notaria','migraciones','tasa','vacuna','apostilla','dni','licencia'] },
-  { id: 'efectivo', label: 'Efectivo para el viaje', taskOnly: true, words: ['bolsa de viaje','efectivo','cambiar dolares','cambio de dolares','casa de cambio','comprar dolares','plata para el viaje','dinero para el viaje'] },
+  { id: 'efectivo', label: 'Por clasificar en el viaje', taskOnly: true, words: ['bolsa de viaje','efectivo','cambiar dolares','cambio de dolares','casa de cambio','comprar dolares','plata para el viaje','dinero para el viaje'] },
   { id: 'otros', label: 'Otros', words: [] },
 ];
 const gcatLabel = id => (GCATS.find(c => c.id === id) || GCATS[GCATS.length - 1]).label;
@@ -328,10 +328,11 @@ function renderCharts() {
       w.append(top, track, note); return w;
     }));
   }
-  const cats = GCATS.filter(c => byCat[c.id] > 0).map(c => ({ ...c, v: byCat[c.id] })).sort((a, b) => b.v - a.v);
+  const cats = GCATS.filter(c => byCat[c.id] > 0 && !c.taskOnly).map(c => ({ ...c, v: byCat[c.id] })).sort((a, b) => b.v - a.v);
+  const pending = byCat.efectivo || 0;
   const host = $('catBars');
-  if (!cats.length) { host.replaceChildren(mk('div', { className: 'chart-empty', textContent: 'Aún no hay montos en tus tareas.' })); return; }
-  const max = cats[0].v, total = cats.reduce((s, c) => s + c.v, 0);
+  if (!cats.length && !pending) { host.replaceChildren(mk('div', { className: 'chart-empty', textContent: 'Aún no hay montos en tus tareas.' })); return; }
+  const max = Math.max(...cats.map(c => c.v), 1), total = cats.reduce((s, c) => s + c.v, 0);
   host.replaceChildren(...cats.map(c => {
     const w = mk('div', { className: 'cbar g-' + c.id });
     const top = mk('div', { className: 'cbar-top' });
@@ -340,6 +341,13 @@ function renderCharts() {
     bar.title = c.label + ': ' + fmtPEN.format(c.v);
     w.append(top, bar); return w;
   }));
+  if (pending) {
+    const w = mk('div', { className: 'cbar pending' });
+    const top = mk('div', { className: 'cbar-top' });
+    top.append(mk('span', { textContent: 'Por clasificar en el viaje' }), mk('span', { className: 'num', textContent: fmtPEN.format(pending) }));
+    w.append(top, mk('div', { className: 'chart-empty', textContent: 'Tu bolsa de viaje. Se reparte en partidas cuando anotes tus gastos allá. No entra en los porcentajes de arriba.' }));
+    host.append(w);
+  }
   if (!rate && Object.keys(byCat).length) host.append(mk('div', { className: 'chart-empty', textContent: 'Pon el tipo de cambio para sumar también los montos en dólares.' }));
 }
 
